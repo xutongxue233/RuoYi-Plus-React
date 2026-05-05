@@ -17,6 +17,7 @@ import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.common.core.utils.StreamUtils;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.core.utils.file.FileUtils;
+import org.dromara.common.core.utils.file.MimeTypeUtils;
 import org.dromara.common.json.utils.JsonUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.mybatis.core.page.TableDataInfo;
@@ -196,11 +197,20 @@ public class SysOssServiceImpl implements ISysOssService, OssService {
             throw new ServiceException("上传文件不能为空");
         }
         String originalfileName = file.getOriginalFilename();
+        if (StringUtils.isBlank(originalfileName) || originalfileName.lastIndexOf(".") < 0) {
+            throw new ServiceException("文件名非法");
+        }
         String suffix = StringUtils.substring(originalfileName, originalfileName.lastIndexOf("."), originalfileName.length());
+        // 扩展名白名单校验，防止任意文件上传（.jsp/.exe/.html 等）
+        String extension = StringUtils.substring(suffix, 1);
+        if (!StringUtils.equalsAnyIgnoreCase(extension, MimeTypeUtils.DEFAULT_ALLOWED_EXTENSION)) {
+            throw new ServiceException("文件格式不支持: " + suffix);
+        }
         OssClient storage = OssFactory.instance();
         UploadResult uploadResult;
         try {
-            uploadResult = storage.uploadSuffix(file.getBytes(), suffix, file.getContentType());
+            // 使用 InputStream + 已知长度直传，避免 file.getBytes() 把整个文件复制到堆内存
+            uploadResult = storage.uploadSuffix(file.getInputStream(), suffix, file.getSize(), file.getContentType());
         } catch (IOException e) {
             throw new ServiceException(e.getMessage());
         }

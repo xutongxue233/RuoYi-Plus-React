@@ -1,0 +1,32 @@
+.col-resize-handle {
+  position: absolute;
+  right: -3px;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: col-resize;
+  z-index: 1;
+  user-select: none;
+  touch-action: none;
+}
+.col-resize-handle::after {
+  content: '';
+  position: absolute;
+  top: 25%;
+  bottom: 25%;
+  left: 50%;
+  width: 1px;
+  background: transparent;
+  transition: background-color 0.2s;
+}
+.col-resize-handle:hover::after,
+.col-resize-handle.dragging::after {
+  background: #1677ff;
+}
+.col-resize-handle.dragging {
+  background: rgba(22, 119, 255, 0.08);
+}
+.resizable-th {
+  position: relative;
+  overflow: hidden;
+}

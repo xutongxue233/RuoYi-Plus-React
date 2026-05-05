@@ -50,3 +50,31 @@ nbdist/
 !*/build/*.xml
 
 .flattened-pom.xml
+
+######################################################################
+# Frontend (Node / React / Umi)
+**/node_modules/
+**/.umi/
+**/.umi-production/
+**/.umi-test/
+**/.turbopack/
+**/coverage/
+**/dist/
+**/.next/
+**/.firebase/
+**/.wrangler/
+.DS_Store
+npm-debug.log*
+yarn-error.log
+yarn-debug.log*
+pnpm-debug.log*
+*.local
+.env*.local
+
+######################################################################
+# Claude Code
+.claude/settings.local.json
+
+######################################################################
+# Runtime logs
+logs/

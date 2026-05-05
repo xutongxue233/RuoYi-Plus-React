@@ -1,0 +1,523 @@
+import {
+  DeleteOutlined,
+  DownloadOutlined,
+  EditOutlined,
+  PlusOutlined,
+} from '@ant-design/icons';
+import {
+  type ActionType,
+  ModalForm,
+  PageContainer,
+  type ProColumns,
+  ProFormCheckbox,
+  ProFormDateTimePicker,
+  ProFormRadio,
+  ProFormSelect,
+  ProFormText,
+  ProFormTextArea,
+  ProTable,
+} from '@ant-design/pro-components';
+import { useAccess } from '@umijs/max';
+import { App, Button, Popconfirm } from 'antd';
+import dayjs from 'dayjs';
+import React, { useRef, useState } from 'react';
+import DictTag from '@/components/DictTag';
+import TableActions, { type TableActionItem } from '@/components/TableActions';
+import useResizableColumns from '@/hooks/useResizableColumns';
+import { useDict } from '@/models/dict';
+import {
+  add${BusinessName},
+  del${BusinessName},
+  get${BusinessName},
+  list${BusinessName},
+  update${BusinessName},
+} from '@/services/${moduleName}/${businessName}';
+import type {
+  ${BusinessName}Form,
+  ${BusinessName}Query,
+  ${BusinessName}VO,
+} from '@/services/${moduleName}/${businessName}/typings';
+import { toOptions, toValueEnum } from '@/utils/dict';
+
+/**
+ * ${functionName}
+ *
+ * @author ${author}
+ * @date ${datetime}
+ */
+const ${BusinessName}Page: React.FC = () => {
+  const actionRef = useRef<ActionType>();
+  const { message } = App.useApp();
+  const access = useAccess();
+
+  const [modalVisible, setModalVisible] = useState(false);
+  const [currentRow, setCurrentRow] = useState<${BusinessName}VO | undefined>();
+  const [formValues, setFormValues] = useState<${BusinessName}Form>({});
+  const [selectedRowKeys, setSelectedRowKeys] = useState<(string | number)[]>([]);
+
+#if(${dicts} != '')
+  /** 加载页面所需字典 */
+  const dict = useDict(${dicts});
+#else
+  /** 该页面没有字典字段 */
+  const dict: Record<string, RuoYi.SysDictDataVo[] | undefined> = {};
+#end
+
+  /** 打开新增弹窗 */
+  const handleAdd = () => {
+    setCurrentRow(undefined);
+    setFormValues({});
+    setModalVisible(true);
+  };
+
+  /** 打开编辑弹窗 */
+  const handleEdit = async (row: ${BusinessName}VO) => {
+    try {
+      const res = await get${BusinessName}(row.${pkColumn.javaField});
+      const data: ${BusinessName}Form = ((res as any).data ?? {}) as ${BusinessName}Form;
+#foreach ($column in $columns)
+#if($column.htmlType == "checkbox")
+      // 多选字典字段：字符串拆分为数组以便回显
+      if (typeof data.${column.javaField} === 'string' && data.${column.javaField}) {
+        data.${column.javaField} = (data.${column.javaField} as string).split(',');
+      }
+#end
+#end
+      setCurrentRow(row);
+      setFormValues(data);
+      setModalVisible(true);
+    } catch {
+      // 错误已由请求拦截器处理
+    }
+  };
+
+  /** 提交表单 */
+  const handleSubmit = async (values: ${BusinessName}Form) => {
+    const payload: ${BusinessName}Form = { ...values };
+#foreach ($column in $columns)
+#if($column.htmlType == "checkbox")
+    // 多选字典字段：数组合并为以逗号分隔的字符串
+    if (Array.isArray(payload.${column.javaField})) {
+      payload.${column.javaField} = (payload.${column.javaField} as string[]).join(',');
+    }
+#end
+#end
+    try {
+      if (currentRow?.${pkColumn.javaField}) {
+        await update${BusinessName}({
+          ...payload,
+          ${pkColumn.javaField}: currentRow.${pkColumn.javaField},
+        });
+        message.success('修改成功');
+      } else {
+        await add${BusinessName}(payload);
+        message.success('新增成功');
+      }
+      setModalVisible(false);
+      setCurrentRow(undefined);
+      actionRef.current?.reload();
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  /** 删除 */
+  const handleDelete = async (
+    ids: string | number | Array<string | number>,
+  ) => {
+    try {
+      await del${BusinessName}(ids);
+      message.success('删除成功');
+      setSelectedRowKeys([]);
+      actionRef.current?.reload();
+    } catch {
+      // 错误已由请求拦截器处理
+    }
+  };
+
+  /** 导出 */
+  const handleExport = () => {
+    window.open('/${moduleName}/${businessName}/export');
+  };
+
+  /** 表格列定义 */
+  const columns: ProColumns<${BusinessName}VO>[] = [
+#foreach($column in $columns)
+#if($column.list)
+#set($javaField=$column.javaField)
+#set($parentheseIndex=$column.columnComment.indexOf("（"))
+#if($parentheseIndex != -1)
+#set($comment=$column.columnComment.substring(0, $parentheseIndex))
+#else
+#set($comment=$column.columnComment)
+#end
+#if($column.htmlType == "datetime")
+    {
+      title: '${comment}',
+      dataIndex: '${javaField}',
+      width: 170,
+#if($column.query && $column.queryType == "BETWEEN")
+      valueType: 'dateRange',
+#elseif($column.query)
+      valueType: 'dateTime',
+#else
+      valueType: 'dateTime',
+      search: false,
+#end
+      render: (_, record) =>
+        record.${javaField}
+          ? dayjs(record.${javaField}).format('YYYY-MM-DD HH:mm:ss')
+          : '-',
+    },
+#elseif($column.htmlType == "imageUpload")
+    {
+      title: '${comment}',
+      dataIndex: '${javaField}Url',
+      width: 100,
+      search: false,
+      render: (_, record) =>
+        record.${javaField}Url ? (
+          <img
+            src={record.${javaField}Url}
+            alt=""
+            style={{ width: 50, height: 50, objectFit: 'cover' }}
+          />
+        ) : (
+          '-'
+        ),
+    },
+#elseif($column.dictType && "" != $column.dictType)
+    {
+      title: '${comment}',
+      dataIndex: '${javaField}',
+      width: 120,
+#if($column.query)
+      valueType: 'select',
+      valueEnum: toValueEnum(dict?.${column.dictType}),
+#else
+      search: false,
+#end
+      render: (_, record) =>
+#if($column.htmlType == "checkbox")
+        record.${javaField}
+          ? String(record.${javaField})
+              .split(',')
+              .map((v) => (
+                <DictTag key={v} dictType="${column.dictType}" value={v} />
+              ))
+          : '-',
+#else
+        <DictTag dictType="${column.dictType}" value={record.${javaField}} />,
+#end
+    },
+#else
+    {
+      title: '${comment}',
+      dataIndex: '${javaField}',
+      width: 150,
+      ellipsis: true,
+#if($column.query)
+      valueType: 'text',
+      fieldProps: { placeholder: '请输入${comment}' },
+#else
+      search: false,
+#end
+    },
+#end
+#end
+#end
+    {
+      title: '操作',
+      valueType: 'option',
+      width: 160,
+      fixed: 'right',
+      render: (_, record) => {
+        const actions: TableActionItem[] = [];
+        if (access.hasPermission('${permissionPrefix}:edit')) {
+          actions.push({
+            key: 'edit',
+            label: '修改',
+            icon: <EditOutlined />,
+            onClick: () => handleEdit(record),
+          });
+        }
+        if (access.hasPermission('${permissionPrefix}:remove')) {
+          actions.push({
+            key: 'delete',
+            label: '删除',
+            icon: <DeleteOutlined />,
+            danger: true,
+            confirm: { title: '确认删除该条数据?' },
+            onClick: () => handleDelete(record.${pkColumn.javaField}),
+          });
+        }
+        return <TableActions actions={actions} max={2} />;
+      },
+    },
+  ];
+
+  const { columns: resizableColumns, components, scroll } = useResizableColumns(
+    columns,
+    { storageKey: '${moduleName}/${businessName}' },
+  );
+
+  return (
+    <PageContainer>
+      <ProTable<${BusinessName}VO>
+        headerTitle="${functionName}列表"
+        actionRef={actionRef}
+        rowKey="${pkColumn.javaField}"
+        rowSelection={{
+          selectedRowKeys,
+          onChange: (keys) => setSelectedRowKeys(keys as (string | number)[]),
+        }}
+        toolBarRender={() => {
+          const tools: React.ReactNode[] = [];
+          if (access.hasPermission('${permissionPrefix}:add')) {
+            tools.push(
+              <Button
+                key="add"
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={handleAdd}
+              >
+                新增
+              </Button>,
+            );
+          }
+          if (
+            access.hasPermission('${permissionPrefix}:remove') &&
+            selectedRowKeys.length > 0
+          ) {
+            tools.push(
+              <Popconfirm
+                key="batchDelete"
+                title={'确认删除选中的 ' + selectedRowKeys.length + ' 条数据?'}
+                onConfirm={() => handleDelete(selectedRowKeys)}
+              >
+                <Button danger icon={<DeleteOutlined />}>批量删除</Button>
+              </Popconfirm>,
+            );
+          }
+          if (access.hasPermission('${permissionPrefix}:export')) {
+            tools.push(
+              <Button
+                key="export"
+                icon={<DownloadOutlined />}
+                onClick={handleExport}
+              >
+                导出
+              </Button>,
+            );
+          }
+          return tools;
+        }}
+        request={async (params) => {
+          const { current, pageSize, ...rest } = params as any;
+          const queryParams: Record<string, any> = {
+            pageNum: current,
+            pageSize,
+          };
+          const dateParams: Record<string, any> = {};
+          Object.entries(rest).forEach(([key, value]) => {
+            if (value === undefined || value === null || value === '') return;
+            // 日期范围：[start, end]
+            if (
+              Array.isArray(value) &&
+              value.length === 2 &&
+              (value[0] || value[1])
+            ) {
+              const [begin, end] = value as [unknown, unknown];
+              const cap = key.charAt(0).toUpperCase() + key.slice(1);
+              if (begin) {
+                dateParams['begin' + cap] = dayjs(begin as any).format(
+                  'YYYY-MM-DD HH:mm:ss',
+                );
+              }
+              if (end) {
+                dateParams['end' + cap] = dayjs(end as any).format(
+                  'YYYY-MM-DD HH:mm:ss',
+                );
+              }
+            } else {
+              queryParams[key] = value;
+            }
+          });
+          if (Object.keys(dateParams).length) {
+            queryParams.params = dateParams;
+          }
+          const res = await list${BusinessName}(queryParams as ${BusinessName}Query);
+          return res as any;
+        }}
+        columns={resizableColumns}
+        components={components}
+        scroll={scroll}
+        pagination={{ defaultPageSize: 10 }}
+        search={{ labelWidth: 'auto' }}
+      />
+
+      <ModalForm<${BusinessName}Form>
+        title={currentRow ? '修改${functionName}' : '新增${functionName}'}
+        open={modalVisible}
+        onOpenChange={(open) => {
+          setModalVisible(open);
+          if (!open) {
+            setCurrentRow(undefined);
+            setFormValues({});
+          }
+        }}
+        modalProps={{ destroyOnHidden: true, width: 720 }}
+        layout="horizontal"
+        labelCol={{ flex: '110px' }}
+        wrapperCol={{ flex: 'auto' }}
+        grid
+        rowProps={{ gutter: [16, 0] }}
+        initialValues={formValues}
+        onFinish={handleSubmit}
+      >
+#foreach ($column in $columns)
+#set($field=$column.javaField)
+#if(($column.insert || $column.edit) && !$column.pk)
+#set($parentheseIndex=$column.columnComment.indexOf("（"))
+#if($parentheseIndex != -1)
+#set($comment=$column.columnComment.substring(0, $parentheseIndex))
+#else
+#set($comment=$column.columnComment)
+#end
+#set($dictType=$column.dictType)
+#if($column.htmlType == "input")
+        <ProFormText
+          name="${field}"
+          label="${comment}"
+          colProps={{ xs: 24, sm: 12 }}
+          placeholder="请输入${comment}"
+#if($column.required)
+          rules={[{ required: true, message: '${comment}不能为空' }]}
+#end
+        />
+#elseif($column.htmlType == "textarea")
+        <ProFormTextArea
+          name="${field}"
+          label="${comment}"
+          colProps={{ span: 24 }}
+          placeholder="请输入${comment}"
+#if($column.required)
+          rules={[{ required: true, message: '${comment}不能为空' }]}
+#end
+        />
+#elseif($column.htmlType == "select" && $dictType && "" != $dictType)
+        <ProFormSelect
+          name="${field}"
+          label="${comment}"
+          colProps={{ xs: 24, sm: 12 }}
+          options={toOptions(dict?.${dictType})}
+          placeholder="请选择${comment}"
+#if($column.required)
+          rules={[{ required: true, message: '${comment}不能为空' }]}
+#end
+        />
+#elseif($column.htmlType == "select")
+        <ProFormSelect
+          name="${field}"
+          label="${comment}"
+          colProps={{ xs: 24, sm: 12 }}
+          options={[]}
+          placeholder="请选择${comment} (字典未配置)"
+#if($column.required)
+          rules={[{ required: true, message: '${comment}不能为空' }]}
+#end
+        />
+#elseif($column.htmlType == "radio" && $dictType && "" != $dictType)
+        <ProFormRadio.Group
+          name="${field}"
+          label="${comment}"
+          colProps={{ xs: 24, sm: 12 }}
+          options={toOptions(dict?.${dictType})}
+#if($column.required)
+          rules={[{ required: true, message: '${comment}不能为空' }]}
+#end
+        />
+#elseif($column.htmlType == "radio")
+        <ProFormRadio.Group
+          name="${field}"
+          label="${comment}"
+          colProps={{ xs: 24, sm: 12 }}
+          options={[]}
+#if($column.required)
+          rules={[{ required: true, message: '${comment}不能为空' }]}
+#end
+        />
+#elseif($column.htmlType == "checkbox" && $dictType && "" != $dictType)
+        <ProFormCheckbox.Group
+          name="${field}"
+          label="${comment}"
+          colProps={{ xs: 24, sm: 12 }}
+          options={toOptions(dict?.${dictType})}
+#if($column.required)
+          rules={[{ required: true, message: '${comment}不能为空' }]}
+#end
+        />
+#elseif($column.htmlType == "checkbox")
+        <ProFormCheckbox.Group
+          name="${field}"
+          label="${comment}"
+          colProps={{ xs: 24, sm: 12 }}
+          options={[]}
+#if($column.required)
+          rules={[{ required: true, message: '${comment}不能为空' }]}
+#end
+        />
+#elseif($column.htmlType == "datetime")
+        <ProFormDateTimePicker
+          name="${field}"
+          label="${comment}"
+          colProps={{ xs: 24, sm: 12 }}
+          fieldProps={{ format: 'YYYY-MM-DD HH:mm:ss' }}
+#if($column.required)
+          rules={[{ required: true, message: '${comment}不能为空' }]}
+#end
+        />
+#elseif($column.htmlType == "imageUpload")
+        {/* TODO: 集成项目自有的图片上传组件 (例如 ProFormUploadButton + 后端 OSS 接口) */}
+        <ProFormText
+          name="${field}"
+          label="${comment}"
+          colProps={{ span: 24 }}
+          placeholder="图片地址 (待对接上传组件)"
+#if($column.required)
+          rules={[{ required: true, message: '${comment}不能为空' }]}
+#end
+        />
+#elseif($column.htmlType == "fileUpload")
+        {/* TODO: 集成项目自有的文件上传组件 (例如 ProFormUploadButton + 后端 OSS 接口) */}
+        <ProFormText
+          name="${field}"
+          label="${comment}"
+          colProps={{ span: 24 }}
+          placeholder="文件地址 (待对接上传组件)"
+#if($column.required)
+          rules={[{ required: true, message: '${comment}不能为空' }]}
+#end
+        />
+#elseif($column.htmlType == "editor")
+        {/* TODO: 替换为富文本编辑器 (例如 wangEditor / TinyMCE) */}
+        <ProFormTextArea
+          name="${field}"
+          label="${comment}"
+          colProps={{ span: 24 }}
+          fieldProps={{ rows: 8 }}
+          placeholder="请输入${comment}"
+#if($column.required)
+          rules={[{ required: true, message: '${comment}不能为空' }]}
+#end
+        />
+#end
+#end
+#end
+      </ModalForm>
+    </PageContainer>
+  );
+};
+
+export default ${BusinessName}Page;

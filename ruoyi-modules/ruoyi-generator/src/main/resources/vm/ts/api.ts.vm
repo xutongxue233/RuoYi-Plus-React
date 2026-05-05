@@ -1,63 +1,61 @@
-import request from '@/utils/request';
-import { AxiosPromise } from 'axios';
-import { ${BusinessName}VO, ${BusinessName}Form, ${BusinessName}Query } from '@/api/${moduleName}/${businessName}/types';
+import { request } from '@umijs/max';
+import type {
+  ${BusinessName}Form,
+  ${BusinessName}Query,
+  ${BusinessName}VO,
+} from './typings';
 
 /**
  * 查询${functionName}列表
- * @param query
- * @returns {*}
+ * @param query 查询参数
  */
-
-export const list${BusinessName} = (query?: ${BusinessName}Query): AxiosPromise<${BusinessName}VO[]> => {
-  return request({
-    url: '/${moduleName}/${businessName}/list',
-    method: 'get',
-    params: query
+export async function list${BusinessName}(query?: ${BusinessName}Query) {
+  return request<RuoYi.TableDataInfo<${BusinessName}VO>>('/${moduleName}/${businessName}/list', {
+    method: 'GET',
+    params: query,
   });
-};
+}
 
 /**
  * 查询${functionName}详细
- * @param ${pkColumn.javaField}
+ * @param ${pkColumn.javaField} 主键
  */
-export const get${BusinessName} = (${pkColumn.javaField}: string | number): AxiosPromise<${BusinessName}VO> => {
-  return request({
-    url: '/${moduleName}/${businessName}/' + ${pkColumn.javaField},
-    method: 'get'
+export async function get${BusinessName}(${pkColumn.javaField}: string | number) {
+  return request<RuoYi.R<${BusinessName}VO>>('/${moduleName}/${businessName}/' + ${pkColumn.javaField}, {
+    method: 'GET',
   });
-};
+}
 
 /**
  * 新增${functionName}
- * @param data
+ * @param data 表单数据
  */
-export const add${BusinessName} = (data: ${BusinessName}Form) => {
-  return request({
-    url: '/${moduleName}/${businessName}',
-    method: 'post',
-    data: data
+export async function add${BusinessName}(data: ${BusinessName}Form) {
+  return request<RuoYi.R<void>>('/${moduleName}/${businessName}', {
+    method: 'POST',
+    data,
   });
-};
+}
 
 /**
  * 修改${functionName}
- * @param data
+ * @param data 表单数据
  */
-export const update${BusinessName} = (data: ${BusinessName}Form) => {
-  return request({
-    url: '/${moduleName}/${businessName}',
-    method: 'put',
-    data: data
+export async function update${BusinessName}(data: ${BusinessName}Form) {
+  return request<RuoYi.R<void>>('/${moduleName}/${businessName}', {
+    method: 'PUT',
+    data,
   });
-};
+}
 
 /**
  * 删除${functionName}
- * @param ${pkColumn.javaField}
+ * @param ${pkColumn.javaField} 主键或主键数组
  */
-export const del${BusinessName} = (${pkColumn.javaField}: string | number | Array<string | number>) => {
-  return request({
-    url: '/${moduleName}/${businessName}/' + ${pkColumn.javaField},
-    method: 'delete'
+export async function del${BusinessName}(
+  ${pkColumn.javaField}: string | number | Array<string | number>,
+) {
+  return request<RuoYi.R<void>>('/${moduleName}/${businessName}/' + ${pkColumn.javaField}, {
+    method: 'DELETE',
   });
-};
+}

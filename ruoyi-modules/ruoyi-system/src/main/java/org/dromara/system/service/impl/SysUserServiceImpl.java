@@ -551,12 +551,17 @@ public class SysUserServiceImpl implements ISysUserService, UserService {
      * @return 结果
      */
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public int deleteUserByIds(Long[] userIds) {
+        // 校验放在事务外，避免事务持有期间执行 N 次 SELECT
         for (Long userId : userIds) {
             checkUserAllowed(userId);
             checkUserDataScope(userId);
         }
+        return SpringUtils.getAopProxy(this).doDeleteUserByIds(userIds);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public int doDeleteUserByIds(Long[] userIds) {
         List<Long> ids = List.of(userIds);
         // 删除用户与角色关联
         userRoleMapper.delete(new LambdaQueryWrapper<SysUserRole>().in(SysUserRole::getUserId, ids));
@@ -620,14 +625,18 @@ public class SysUserServiceImpl implements ISysUserService, UserService {
      */
     @Override
     public String selectNicknameByIds(String userIds) {
-        List<String> list = new ArrayList<>();
-        for (Long id : StringUtils.splitTo(userIds, Convert::toLong)) {
-            String nickname = SpringUtils.getAopProxy(this).selectNicknameById(id);
-            if (StringUtils.isNotBlank(nickname)) {
-                list.add(nickname);
-            }
+        List<Long> ids = StringUtils.splitTo(userIds, Convert::toLong);
+        if (CollUtil.isEmpty(ids)) {
+            return StringUtils.EMPTY;
         }
-        return StringUtils.joinComma(list);
+        // 一次 IN 查询替代循环内逐条查询
+        List<SysUser> list = baseMapper.selectList(new LambdaQueryWrapper<SysUser>()
+            .select(SysUser::getNickName)
+            .in(SysUser::getUserId, ids));
+        return StringUtils.joinComma(list.stream()
+            .map(SysUser::getNickName)
+            .filter(StringUtils::isNotBlank)
+            .toList());
     }
 
     /**

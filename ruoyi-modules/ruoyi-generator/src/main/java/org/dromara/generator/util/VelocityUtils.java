@@ -131,10 +131,11 @@ public class VelocityUtils {
         }
         templates.add("vm/ts/api.ts.vm");
         templates.add("vm/ts/types.ts.vm");
+        // 适配 Ant Design Pro (React 19 + Umi Max + antd v6 + ProComponents) 前端
         if (GenConstants.TPL_CRUD.equals(tplCategory)) {
-            templates.add("vm/vue/index.vue.vm");
+            templates.add("vm/react/index.tsx.vm");
         } else if (GenConstants.TPL_TREE.equals(tplCategory)) {
-            templates.add("vm/vue/index-tree.vue.vm");
+            templates.add("vm/react/index-tree.tsx.vm");
         }
         return templates;
     }
@@ -156,7 +157,8 @@ public class VelocityUtils {
 
         String javaPath = PROJECT_PATH + "/" + StringUtils.replace(packageName, ".", "/");
         String mybatisPath = MYBATIS_PATH + "/" + moduleName;
-        String vuePath = "vue";
+        // 前端代码输出根目录 (适配 Ant Design Pro / Umi Max 项目结构)
+        String reactPath = "react";
 
         if (template.contains("domain.java.vm")) {
             fileName = StringUtils.format("{}/domain/{}.java", javaPath, className);
@@ -180,13 +182,17 @@ public class VelocityUtils {
         } else if (template.contains("sql.vm")) {
             fileName = businessName + "Menu.sql";
         } else if (template.contains("api.ts.vm")) {
-            fileName = StringUtils.format("{}/api/{}/{}/index.ts", vuePath, moduleName, businessName);
+            // services/{moduleName}/{businessName}/index.ts
+            fileName = StringUtils.format("{}/services/{}/{}/index.ts", reactPath, moduleName, businessName);
         } else if (template.contains("types.ts.vm")) {
-            fileName = StringUtils.format("{}/api/{}/{}/types.ts", vuePath, moduleName, businessName);
-        } else if (template.contains("index.vue.vm")) {
-            fileName = StringUtils.format("{}/views/{}/{}/index.vue", vuePath, moduleName, businessName);
-        } else if (template.contains("index-tree.vue.vm")) {
-            fileName = StringUtils.format("{}/views/{}/{}/index.vue", vuePath, moduleName, businessName);
+            // services/{moduleName}/{businessName}/typings.ts
+            fileName = StringUtils.format("{}/services/{}/{}/typings.ts", reactPath, moduleName, businessName);
+        } else if (template.contains("index-tree.tsx.vm")) {
+            // pages/{moduleName}/{businessName}/index.tsx (树形)
+            fileName = StringUtils.format("{}/pages/{}/{}/index.tsx", reactPath, moduleName, businessName);
+        } else if (template.contains("index.tsx.vm")) {
+            // pages/{moduleName}/{businessName}/index.tsx (CRUD)
+            fileName = StringUtils.format("{}/pages/{}/{}/index.tsx", reactPath, moduleName, businessName);
         }
         return fileName;
     }

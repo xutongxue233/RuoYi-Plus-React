@@ -17,12 +17,12 @@ server:
     threads:
       # 设置IO线程数, 它主要执行非阻塞的任务,它们会负责多个连接, 默认设置每个CPU核心一个线程
       io: 8
-      # 阻塞任务线程池, 当执行类似servlet请求阻塞操作, undertow会从这个线程池中取得线程,它的值设置取决于系统的负载
-      worker: 256
+      # 阻塞任务线程池, 控制同步阻塞处理的并发上限，避免打满下游连接池
+      worker: 128
 
 captcha:
   # 是否启用验证码校验
-  enable: true
+  enable: false
   # 验证码类型 math 数组计算 char 字符验证
   type: math
   # 数字验证码位数
@@ -62,6 +62,12 @@ spring:
       thread-name-prefix: async-
       # 由spring自己初始化线程池
       mode: force
+      # 显式约束池大小与队列容量，避免默认无界队列与不扩容的反模式
+      pool:
+        core-size: 8
+        max-size: 32
+        queue-capacity: 1000
+        keep-alive: 60s
   # 资源信息
   messages:
     # 国际化资源文件路径
@@ -216,31 +222,31 @@ xss:
   excludeUrls:
     - /system/notice
 
---- # 分布式锁 lock4j 全局配置
+# 分布式锁 lock4j 全局配置
 lock4j:
   # 获取分布式锁超时时间，默认为 3000 毫秒
   acquire-timeout: 3000
   # 分布式锁的超时时间，默认为 30 秒
   expire: 30000
 
---- # Actuator 监控端点的配置项
+# Actuator 监控端点的配置项
 management:
   endpoints:
     web:
       exposure:
-        include: '*'
+        include: 'health,info'
   endpoint:
     health:
-      show-details: ALWAYS
+      show-details: when-authorized
     logfile:
       external-file: ./logs/sys-console.log
 
---- # 默认/推荐使用sse推送
+# 默认/推荐使用sse推送
 sse:
   enabled: true
   path: /resource/sse
 
---- # websocket
+# websocket
 websocket:
   # 如果关闭 需要和前端开关一起关闭
   enabled: false
@@ -249,7 +255,7 @@ websocket:
   # 设置访问源地址
   allowedOrigins: '*'
 
---- # warm-flow工作流配置
+# warm-flow工作流配置
 warm-flow:
   # 是否开启工作流，默认true
   enabled: true

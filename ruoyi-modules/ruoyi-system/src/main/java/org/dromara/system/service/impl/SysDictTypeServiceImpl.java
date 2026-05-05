@@ -139,13 +139,24 @@ public class SysDictTypeServiceImpl implements ISysDictTypeService, DictService 
     @Override
     public void deleteDictTypeByIds(List<Long> dictIds) {
         List<SysDictType> list = baseMapper.selectByIds(dictIds);
-        list.forEach(x -> {
-            boolean assigned = dictDataMapper.exists(new LambdaQueryWrapper<SysDictData>()
-                .eq(SysDictData::getDictType, x.getDictType()));
-            if (assigned) {
-                throw new ServiceException("{}已分配,不能删除", x.getDictName());
-            }
-        });
+        if (CollUtil.isEmpty(list)) {
+            return;
+        }
+        List<String> dictTypes = StreamUtils.toList(list, SysDictType::getDictType);
+        // 一次 IN 查询替代循环内逐条 exists，避免 N+1
+        List<SysDictData> assignedList = dictDataMapper.selectList(new LambdaQueryWrapper<SysDictData>()
+            .select(SysDictData::getDictType)
+            .in(SysDictData::getDictType, dictTypes));
+        if (CollUtil.isNotEmpty(assignedList)) {
+            Set<String> assignedTypes = assignedList.stream()
+                .map(SysDictData::getDictType)
+                .collect(Collectors.toSet());
+            SysDictType blocking = list.stream()
+                .filter(x -> assignedTypes.contains(x.getDictType()))
+                .findFirst()
+                .orElse(null);
+            throw new ServiceException("{}已分配,不能删除", blocking == null ? "" : blocking.getDictName());
+        }
         baseMapper.deleteByIds(dictIds);
         list.forEach(x -> {
             CacheUtils.evict(CacheNames.SYS_DICT, x.getDictType());

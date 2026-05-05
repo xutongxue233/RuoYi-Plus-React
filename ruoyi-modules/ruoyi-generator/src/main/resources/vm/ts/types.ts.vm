@@ -1,61 +1,69 @@
+/**
+ * ${functionName} 相关类型定义
+ *
+ * @author ${author}
+ * @date ${datetime}
+ */
+
+/** ${functionName}列表项 */
 export interface ${BusinessName}VO {
 #foreach ($column in $columns)
 #if($column.list)
-  /**
-   * $column.columnComment
-   */
+  /** $column.columnComment */
   $column.javaField:#if($column.javaField.indexOf("id") != -1 || $column.javaField.indexOf("Id") != -1) string | number;
-                        #elseif($column.javaType == 'Long' || $column.javaType == 'Integer' || $column.javaType == 'Double' || $column.javaType == 'Float' || $column.javaType == 'BigDecimal') number;
-                        #elseif($column.javaType == 'Boolean') boolean;
-                        #else string;
-                    #end
+#elseif($column.javaType == 'Long' || $column.javaType == 'Integer' || $column.javaType == 'Double' || $column.javaType == 'Float' || $column.javaType == 'BigDecimal') number;
+#elseif($column.javaType == 'Boolean') boolean;
+#else string;
+#end
 #if($column.htmlType == "imageUpload")
-  /**
-   * ${column.columnComment}Url
-   */
-  ${column.javaField}Url: string;
+  /** ${column.columnComment} URL */
+  ${column.javaField}Url?: string;
 #end
 #end
 #end
-#if ($table.tree)
-    /**
-     * 子对象
-     */
-    children: ${BusinessName}VO[];
+#if($table.tree)
+  /** 子节点 */
+  children?: ${BusinessName}VO[];
 #end
 }
 
-export interface ${BusinessName}Form extends BaseEntity {
+/** ${functionName}表单（新增 / 修改） */
+export interface ${BusinessName}Form {
+  /** ${pkColumn.columnComment} */
+  ${pkColumn.javaField}?:#if($pkColumn.javaField.indexOf("id") != -1 || $pkColumn.javaField.indexOf("Id") != -1) string | number;#elseif($pkColumn.javaType == 'Long' || $pkColumn.javaType == 'Integer' || $pkColumn.javaType == 'Double' || $pkColumn.javaType == 'Float' || $pkColumn.javaType == 'BigDecimal') number;#elseif($pkColumn.javaType == 'Boolean') boolean;#else string;#end
+
 #foreach ($column in $columns)
-#if($column.insert || $column.edit)
-  /**
-   * $column.columnComment
-   */
+#if(($column.insert || $column.edit) && !$column.pk)
+  /** $column.columnComment */
+#if($column.htmlType == "checkbox")
+  $column.javaField?: string | string[];
+#else
   $column.javaField?:#if($column.javaField.indexOf("id") != -1 || $column.javaField.indexOf("Id") != -1) string | number;
-                        #elseif($column.javaType == 'Long' || $column.javaType == 'Integer' || $column.javaType == 'Double' || $column.javaType == 'Float' || $column.javaType == 'BigDecimal') number;
-                        #elseif($column.javaType == 'Boolean') boolean;
-                        #else string;
-                    #end
+#elseif($column.javaType == 'Long' || $column.javaType == 'Integer' || $column.javaType == 'Double' || $column.javaType == 'Float' || $column.javaType == 'BigDecimal') number;
+#elseif($column.javaType == 'Boolean') boolean;
+#else string;
+#end
+#end
 #end
 #end
 }
 
-export interface ${BusinessName}Query #if(!${treeCode})extends PageQuery #end{
-
+/** ${functionName}查询参数 */
+export interface ${BusinessName}Query {
+  /** 当前页码 */
+  pageNum?: number;
+  /** 每页条数 */
+  pageSize?: number;
 #foreach ($column in $columns)
 #if($column.query)
-  /**
-   * $column.columnComment
-   */
+  /** $column.columnComment */
   $column.javaField?:#if($column.javaField.indexOf("id") != -1 || $column.javaField.indexOf("Id") != -1) string | number;
-                        #elseif($column.javaType == 'Long' || $column.javaType == 'Integer' || $column.javaType == 'Double' || $column.javaType == 'Float' || $column.javaType == 'BigDecimal') number;
-                        #elseif($column.javaType == 'Boolean') boolean;
-                        #else string;
-                    #end
+#elseif($column.javaType == 'Long' || $column.javaType == 'Integer' || $column.javaType == 'Double' || $column.javaType == 'Float' || $column.javaType == 'BigDecimal') number;
+#elseif($column.javaType == 'Boolean') boolean;
+#else string;
 #end
 #end
-  /**
-   * 日期范围参数
-   */
-  params?: any;
+#end
+  /** 日期范围等扩展参数 */
+  params?: Record<string, string | number | undefined>;
 }
